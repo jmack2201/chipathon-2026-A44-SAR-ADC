@@ -1,153 +1,160 @@
-# chipathon-2026-gf180mcu-padring
+# Chipathon 2026 Team A44 8-bit SAR ADC
 
-Chipathon 2026 workshop fork of the wafer-space `gf180mcu-project-template`.
-Adds a new LibreLane slot, `workshop`, that mirrors Juan Moya's
-standalone workshop padring as a native LibreLane slot definition so
-participants can take the flow all the way to GDS with the stock
-template Makefile.
+This repository contains the Team A44 8-bit, 2 MS/s, 3.3 V fully differential
+capacitive SAR ADC design, its layouts, and its simulation results.
 
-No PRs are planned against upstream; all chipathon-specific material
-stays in this fork.
+## Published layout-review submission
 
-## Credits
+The retained Chipathon 2026 repository-root layout-review submission is the
+no-pad, pre-fill core selected by `info.yaml` and `lvs_config.json`:
 
-This repository is a **derivation**. The template, Nix flake, and
-LibreLane flow are the work of Leo Moser and the wafer-space
-contributors; the workshop pad layout is a port of Juan Moya's
-`padring_gf180`. Both are Apache-2.0.
+- [CORE layout in GDSII format](gds/A44_SAR_ADC_CORE_1000.gds)
+- [Component layouts](gds/components)
+- [Layout catalog, integration views, and images](layout/README.md)
+- [Layout-review presentation](docs/slides/A44_SAR_ADC_LAYOUT_REVIEW_20260821.pptx)
 
-- Upstream template — https://github.com/wafer-space/gf180mcu-project-template
-  pinned at commit `8bd0f6ff28947bf222c5288343f8f3ee1fc04632`
-  (`chore: update flake to librelane 3.0`, 2026-03-26).
-- Workshop pad layout — https://github.com/JuanMoya/padring_gf180
-  (`Workshop_CASS/padring/workshop_padring.cfg`).
+The newer R8/M6 CDAC GDS and verification records are published in the current
+engineering package below. The repository-root binding continues to use the
+retained CORE/LEF/DEF submission set selected by `info.yaml` and
+`lvs_config.json`.
 
-See `CREDITS.md` for the per-artifact attribution and `NOTICE` for
-the formal Apache-2.0 notice.
+## Current engineering baseline
 
-## What this fork changes vs upstream
+The current working engineering baseline is the
+[cap x1/3 CDAC package](verification/a44_cdac_cap_x1div3). It changes the C1
+and dummy MIM multiplier from 18 to 6 while retaining the multiplier-18
+reference switches, multiplier-8 sampling TG, comparator,
+drivers, and SAR logic inherited from the W5P29 circuit.
 
-Exactly 6 files (one commit on top of pinned upstream):
+The current baseline publishes:
 
-| File | Change |
-|------|--------|
-| `src/slot_defines.svh` | add `SLOT_WORKSHOP` block (NUM_INPUT=1, BIDIR=20, ANALOG=60, 4/4 DVDD/DVSS) |
-| `src/chip_core.sv` | replace example counter with a 20-bit counter driving the 20 bidir pads; analog pads float through |
-| `librelane/slots/slot_workshop.yaml` | **new** slot (DIE 2935x2935 um, CORE 2051x2051 um, VERILOG_DEFINES=SLOT_WORKSHOP) |
-| `librelane/config.yaml` | drop SRAM `MACROS` entry and PDN macro connections - not used in this slot |
-| `librelane/pdn_cfg.tcl` | drop SRAM-specific `define_pdn_grid` blocks |
-| `Makefile` | `AVAILABLE_SLOTS += workshop` |
+- [the cap x1/3 circuit delta](verification/a44_cdac_cap_x1div3/01_CURRENT_CIRCUIT_FILES);
+- [R8/M6 east and west CDAC layouts](verification/a44_cdac_cap_x1div3/02_LAYOUT);
+- [the current final-integration GDS and DRC/LVS records](verification/a44_cdac_cap_x1div3/02_LAYOUT/final_integration);
+- [structured acquisition, offset, and conversion results](verification/a44_cdac_cap_x1div3/03_RESULTS); and
+- [the machine-readable current status](verification/a44_cdac_cap_x1div3/STATUS.json).
 
-`git log upstream/main..main` shows the single derivation commit;
-`git diff upstream/main..main` shows the delta.
+The CDAC component layout has zero native and GDS-readback DRC
+errors on both sides and unique results for all 12 recorded LVS comparisons.
+For the selected final-integration CORE cell, Magic full DRC reports zero
+errors and all three hierarchical/flat full-transistor LVS views are unique.
+The unified-TOP conversion records include `FAIL_FORMAL_MIN2`, where the second
+MIN2 frame resolves to 0x00 in PEX while ideal and matching schematic resolve
+to 0x01. The MIN-MAX-MIN and 0x7F-0x80-0x7F records contain the corresponding
+three-frame codes and settling data.
 
-## Workshop slot - pad map at a glance
+## Preserved W5P29 schematic baseline
 
-- Die: **2935 x 2935 um** (same as Juan Moya's reference).
-- **60 x analog** (`gf180mcu_fd_io__asig_5p0`)
-- **20 x bidir** (`gf180mcu_fd_io__bi_24t`)
-- **4 x DVDD** + **4 x DVSS** (`gf180mcu_ws_io__dvdd` / `__dvss`)
-- **clk_pad** (`gf180mcu_fd_io__in_s`), **rst_n_pad** (`gf180mcu_fd_io__in_c`)
-- **1 x input_pad** - Yosys zero-width-vector workaround; chipathon
-  participants can ignore it (documented in `docs/workshop-slot-spec.md`).
-- **4 x corner** (`gf180mcu_fd_io__cor`, inserted by LibreLane).
+The previously published transistor-level schematic baseline is the
+[W5P29 unit-transmission-gate-driver schematic package](verification/a44_w5p29_trans_driver/01_CURRENT_CIRCUIT_FILES).
+It is additive; the
+[original GitHub schematic](verification/a44_r2/01_CURRENT_CIRCUIT_FILES)
+remains unchanged. Relative to that original schematic, the current baseline
+changes only the following published components, bindings, and sizes:
 
-Pad ordering in `PAD_NORTH` and `PAD_WEST` is **reversed** relative to
-Juan Moya's standalone `workshop_padring.cfg` because LibreLane reads
-pad lists clockwise from the SW corner. Full pad-by-pad mapping in
-`docs/workshop-slot-spec.md`.
+- **StrongARM comparator:** the input pair changes from M3/M4 at
+  W/L = 3.51/0.28 µm, `m=4`, to CMP55_A XCOMP_INPUT_P/N at
+  W/L = 55.8/0.28 µm, `m=4`. The published M5/M6 width of 8.2524 µm and
+  M7/M11 width of 16.8587 µm are retained.
+- **CDAC:** the monolithic `CDAC`, whose
+  capacitor multipliers are 1/2/4/8/16/32/64, changes to
+  `A44_CDAC_UNIT_TRANS_DRIVER` with explicit
+  `A44_C1_SWITCH`/C2/C4/C8/C16/C32/C64 unit hierarchy. Each C1 unit uses the
+  6.855-by-6.855 µm MIM capacitor with multiplier 18 and N/P reference
+  switches at W/L = 1.56/0.28 µm, `m=18`. Each side has 127 switched units
+  plus one dummy unit, approximately 230.72 pF per side.
+- **Sampling switch:** `SWITCH_BOOT_SP` changes to `A44_SWITCH_TRANS_TG8`;
+  its N device is W/L = 3.11/0.28 µm, `m=8`, and its P device is
+  W/L = 6.22/0.28 µm, `m=8`.
+- **Digital-control drive:** the direct control connection changes to one
+  `A44_CONVERSION_BUFFER` two-stage transistor driver per bit. INV1 N/P widths
+  are 2.34/4.67 µm and INV2 N/P widths are 6.22/12.44 µm, all at L = 0.28 µm.
+- **Sampling-clock drive:** direct `CLKS` distribution changes to the
+  non-inverting C1 two-stage buffer and internal `CLKS_CORE`. Stage-one N/P
+  widths are 0.78/1.56 µm and stage-two N/P widths are 3.11/6.22 µm, all at
+  L = 0.28 µm.
+- **SAR-logic binding:** the generic SS-corner PEX wrapper changes to the R1L
+  true-transistor SS-corner PEX core and a header-aware 28-pin wrapper.
+  The logic-to-converter/output interface changes from underscore aliases to
+  `DCTRLP[7:1]`, `DCTRLN[7:1]`, and `DOUT[7:0]` bracket names.
 
-## Quickstart
+## Preserved A44_W5P29_UNIT_TRANS_DRIVER electrical results
 
-### Build the workshop slot (native, nix-shell)
+The following five entries and their order are preserved from the prior W5P29
+publication. They describe the multiplier-18 capacitor baseline; current
+multiplier-6 CDAC results are listed in the current package above.
 
-```bash
-git clone <this-repo-url> chipathon-2026-gf180mcu-padring
-cd chipathon-2026-gf180mcu-padring
-nix-shell               # provides LibreLane 3.0.0
-make clone-pdk          # clones wafer-space/gf180mcu @ 1.8.0
-SLOT=workshop make librelane
+| Simulation or execution | Completion | Result summary |
+| --- | ---: | --- |
+| 100-sample independent Monte Carlo mismatch dynamic simulation at the typical-typical process corner, 3.3 volts, 27 degrees Celsius, using the low differential-input band and steady-state frames 4 through 67 | **100/100** | Audit record: 100/100 hard-dynamic passes and 100/100 SNR-budget passes, with zero protocol, Parseval, or clipping failures; minimum/mean/maximum SNDR is 47.993/48.927/49.890 dB and ENOB is 7.680/7.835/7.995 bit |
+| Full 255-transition static transfer-curve simulation | **255/255** | Representative preselected TT seed 98 passed all 255 transitions, with zero missing codes and zero nonmonotonic transitions; maximum absolute DNL is 0.109557 LSB and maximum absolute endpoint-fit INL is 0.133033 LSB |
+| Three-corner process-voltage-temperature dynamic simulation using 20 selected Monte Carlo mismatch samples per corner | **60/60** | All 60 paired TT, SS, and FF records passed the system specification with zero protocol failures; mean SNDR is 48.928/46.270/48.760 dB, respectively, with SS as the limiting corner. The selected campaign uses fixed TT behavioral SAR timing |
+| Circuit Automatic Characterization Engine package preflight | **Planned** | No CACE package preflight result is included in `PEX_GOLDEN_BASELINE`; the available preflight records describe individual simulation campaigns |
+| Quick result-reproduction run | **Planned** | No quick result-reproduction run corresponding to this entry is included in `PEX_GOLDEN_BASELINE`; the folder instead contains audited 100-sample dynamic, full-static, selected three-corner 20-sample, and 100-sample offset packages |
+
+Historical typical-corner results reproduce exactly when their historical
+electrical inputs are restored. The current C18 unit converter, TG8 switch,
+CMP55_A input pair, control drivers, and C1 clock buffer form a different
+electrical baseline with its own result package.
+
+## Preserved revision 2 package and electrical results
+
+The preserved [revision 2 resized-circuit simulation package](verification/a44_r2)
+contains:
+
+- its revision 2 Xschem, SPICE, and RTL circuit files;
+- completed dynamic, static, and PVT simulation
+  results;
+- CACE and simulation tooling;
+- one-click launchers and method documentation.
+
+All simulations planned for that preserved revision 2 package were executed;
+the hard-dynamic results record failures at seeds 65, 68, and 141.
+
+See [Team A44 revision 2 progress and performance](docs/A44_SAR_ADC_R2_PROGRESS_AND_PERFORMANCE.md)
+for the complete methods, numerical results, and result locations.
+
+The current project tracker is available at
+[Team A44 project tracker, revision 2](docs/A44_SAR_ADC_Project_Tracker_20260728_R2.xlsx).
+
+| Simulation or execution | Completion | Result summary |
+| --- | ---: | --- |
+| 200-sample Monte Carlo mismatch dynamic simulation at the typical-typical process corner, 3.3 volts, 27 degrees Celsius, using the low differential-input band and steady-state frames 4 through 67 | 200/200 | 197 hard-dynamic passes; failures at seeds 65, 68, and 141 |
+| Full 255-transition static transfer-curve simulation | 6 unique curves | Pass based only on seed 44 at TT, 3.3 V, and 27 °C |
+| Three-corner process-voltage-temperature dynamic simulation using 20 selected Monte Carlo mismatch samples per corner | 60/60 | Selected three-corner diagnostic campaign |
+| Circuit Automatic Characterization Engine package preflight | 1/1 | Pass; final voltage is 1.250 V |
+| Quick result-reproduction run | 130/130 | Pass |
+
+For the full static transfer curve, seed 44 at TT, 3.3 V, and 27 °C is the
+reported case. Its maximum
+absolute DNL is 0.610351 LSB, its maximum absolute INL is 0.686645 LSB, and it
+has no missing codes or reversals. Other TT seeds and the seed-44 SS and FF
+corner curves are diagnostic only.
+
+## One-click package entry points
+
+From `verification/a44_r2` on Windows, run the quick result-reproduction flow:
+
+```powershell
+.\RUN_QUICK_VERIFY.ps1
 ```
 
-Runtime on a modern laptop: **~2h 15m** for the full signoff run
-(Magic DRC + KLayout DRC + LVS + antenna + STA across 3 corners).
+The full campaign launcher executes every planned dynamic and static
+simulation and can be long-running:
 
-Final artifacts land in `final/`:
-- `final/gds/chip_top.gds` (~85 MB)
-- `final/metrics.csv` (signoff metrics)
-- `final/*.log` (per-stage logs)
-
-### Inspect a built GDS (Docker, hpretl/iic-osic-tools)
-
-`scripts/run_docker_iic.sh` spawns the iic-osic-tools container with
-this repo mounted; inside the container run `klayout final/gds/chip_top.gds`
-or `magic -T .../gf180mcuD.magicrc ...`.
-
-See `docs/reproducing-native.md` and `docs/reproducing-docker.md` for
-the detailed walkthroughs.
-
-### Use the workshop slot for your own RTL
-
-Swap `src/chip_core.sv` with your design, keeping the port list
-(NUM_INPUT=1, NUM_BIDIR=20, NUM_ANALOG=60, clk, rst_n), and re-run
-`SLOT=workshop make librelane`. Padring stays fixed.
-
-## Verification
-
-The repository was validated **end-to-end** against a known-good
-reference build. To re-run the pragmatic check (byte-compare the
-six tracked files against the reference tree):
-
-```bash
-scripts/verify_workshop_slot.sh /path/to/reference/template
+```powershell
+.\RUN_FULL_CAMPAIGN.ps1
 ```
 
-The reference build (DRC/LVS/antenna/STA signoff on 2026-04-23 with
-LibreLane 3.0 + wafer-space PDK 1.8.0) is the source of truth for
-"clean". As long as the fork's six files byte-match that reference,
-a fresh build on a compatible host will reproduce the same result.
+To stage and validate the full campaign without dispatching the complete
+matrix:
 
-If you do not have the reference tree, the repo itself is the ground
-truth - this fork *is* those six files.
-
-## Repository layout
-
-```
-.
-|-- README.md                       # this file
-|-- NOTICE                          # Apache-2.0 attribution
-|-- CREDITS.md                      # detailed credits
-|-- AUTHORS.md                      # copyright holders (upstream + fork)
-|-- LICENSE                         # Apache-2.0
-|-- docs/
-|   |-- workshop-slot-spec.md       # full pad-by-pad mapping
-|   |-- reproducing-native.md       # nix-shell walkthrough
-|   `-- reproducing-docker.md       # iic-osic-tools walkthrough
-|-- examples/
-|   `-- rtl2gds_chipathon_padring.ipynb   # standalone notebook
-|-- scripts/
-|   |-- run_docker_iic.sh           # iic-osic-tools launcher
-|   `-- verify_workshop_slot.sh     # pragmatic end-to-end check
-|-- librelane/
-|   |-- config.yaml                 # top-level LibreLane config (patched)
-|   |-- pdn_cfg.tcl                 # PDN generator (patched)
-|   |-- chip_top.sdc                # upstream, unchanged
-|   `-- slots/
-|       |-- slot_0p5x0p5.yaml       # upstream, unchanged
-|       |-- slot_0p5x1.yaml         # upstream, unchanged
-|       |-- slot_1x0p5.yaml         # upstream, unchanged
-|       |-- slot_1x1.yaml           # upstream, unchanged
-|       `-- slot_workshop.yaml      # new (this fork)
-|-- src/
-|   |-- chip_top.sv                 # upstream, unchanged
-|   |-- chip_core.sv                # patched (counter->bidir)
-|   `-- slot_defines.svh            # patched (SLOT_WORKSHOP)
-|-- Makefile                        # patched (AVAILABLE_SLOTS += workshop)
-`-- (upstream infra: flake.nix, gf180mcu/, ip/, cocotb/, scripts/, ...)
+```powershell
+docker exec iic-osic-tools_a44_xvnc bash --noprofile --norc -lc "cd /foss/designs/chipathon-2026-A44-SAR-ADC/verification/a44_r2 && make -C 03_CACE_AND_SIMULATION_TOOLS full-dry-run"
 ```
 
-## License
+## Ideal reference model
 
-Apache-2.0, inherited from upstream. See `LICENSE` for the full text,
-`NOTICE` for attribution of third-party material, and `AUTHORS.md`
-for the list of copyright holders.
+The earlier ideal SAR ADC flow remains available under
+[the ideal reference model](verification/ideal_sar). It provides the ideal
+system-level reference implementation and associated simulation flow.
